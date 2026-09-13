@@ -9,7 +9,7 @@ code: ""
 date_added: {{date}}
 tags: [research/]
 status: read
-subarea: ""          # sub-area letter in the owning hub ("C, D" if it spans two); blank if unfiled
+subarea: ""          # sub-area NAME from the owning hub's S2 table (never a letter); separate two with "、"; blank if unfiled
 tagline: ""          # one-line placement, <=40 chars; feeds the hub's S0.5 paper map
 ---
 

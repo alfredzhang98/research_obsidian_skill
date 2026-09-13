@@ -26,7 +26,8 @@ A note is a professional technical document, not an essay.
 
 1. **Is this word literal, or an image borrowed from another field?** Borrowed images always get replaced. "The **ancestor** of this line", "the **prescription** for KL", "the tallest **bar** in the ablation", "two papers in the same **niche**" -- each forces the reader to translate the image back into a technical meaning, a step that buys nothing.
 2. **If the plain phrasing is used instead, does the sentence get vaguer?** If not, the image carried no information and was decoration. If it does, the point has not been worked out yet -- which calls for stating it precisely, not covering it with a metaphor.
-3. **Can a reader understand an invented label from the label alone?** If not, rewrite it. Write "A: no controlled variable", not "shape A"; write "comparison tables and logged questions", not "the structure zone".
+3. **Can a reader understand an invented label from the label alone?** If not, rewrite it. Write "no controlled variable", not "shape A"; write "comparison tables and logged questions", not "the structure zone".
+   **An index (A/B/C, 1/2/3) may never serve as a name, not even as a prefix.** This is not a style point: an index is legible inside the hub only because the reader just read the table that defines it, and these labels get quoted into dozens of paper notes, into `active.md`, and into the generated paper map — where that table is not in front of the reader. This happened on 2026-09-06: one hub had sub-areas A-E and, in the same file, an attribution taxonomy also labelled A-D; two letter systems collided across 182 occurrences vault-wide. Give every label a short self-explanatory name, used identically everywhere.
 
 Colloquialisms fail the same way: "figure out" -> "determine", "good enough" -> "sufficient", "just drop the likelihood" -> "does not use the likelihood", "the real trap" -> "the real problem".
 
@@ -113,10 +114,12 @@ code: ""            # optional
 date_added: YYYY-MM-DD
 tags: [research/bioimpedance, research/medical-ai]
 status: read         # or: skim / queued
-subarea: "C"         # sub-area letter in the owning hub; "C, D" when it spans two
+subarea: "action distribution"   # sub-area NAME from the owning hub (never a letter); separate two with "、"
 tagline: "one-line placement, <=40 chars"   # the row this note gets in the hub S0.5 map
 ---
 ```
+
+**`subarea:` holds a name, never an index.** Copy it verbatim from the first column of the hub's S2 table; separate two sub-areas with `、`, the first being the primary one. **Grouping order comes from S2's row order** (`build-paper-index.py` reads that table directly), so a name that does not match S2 exactly sorts to the end — that silent reordering is the only symptom, there is no error. Renaming a sub-area means updating `subarea:` in every note that cites it.
 
 **`subarea:` and `tagline:` drive the hub's S0.5 paper map** (script-generated; see `ai-wiki-full/SKILL.md` step 6.5). A tagline says *where this paper sits on the line*, not a reworded title — e.g. "swap the family: Beta, whose support matches the action interval, so the boundary bias is identically zero", not "uses a Beta distribution as the policy". Change a placement here and re-run the script; **never hand-edit the table in the hub**.
 

@@ -43,7 +43,7 @@ Full criteria in `references/note-specs.md` under "What qualifies as a topic". I
 `Read` `Templates/topic-plan.md`, fill it in place, and follow the **lightweight companion** column of the "Two modes" table in `references/note-specs.md`:
 
 - S1 genuinely summarises what the broad direction is about (the recurring question, why it is hard, where the community disagrees), written for the user's future self.
-- S2 gives 2-4 coarse sub-areas, each with a `research/<area>` or `method/<x>` tag.
+- S2 gives 2-4 coarse sub-areas, each with a `research/<area>` or `method/<x>` tag. **Name sub-areas with a short self-explanatory phrase; never use A/B/C or 1/2/3 as the name** — these names get quoted into dozens of notes, into `active.md`, and into the generated map, and in those places the reader does not have S2 in front of them. Rationale and the incident behind it: wording test 3 in `references/note-specs.md`.
 - S3 says "no systematic search run yet". **Never write speculative query strings.**
 - S4 gives 3-5 recommended next reads **taken from this paper's own bibliography**, in clearly labelled provenance blocks (user-supplied / from bibliography / search hits — kept separate).
 - S5 is one honest line, flagged as n=1.
@@ -70,7 +70,7 @@ After moving a note, **rebuild the index** (`scripts/build-paper-index.py`) so t
 - Both directions, always — one missing side and the graph stops clustering.
 - A paper that genuinely spans two topics: pick the dominant one for the reciprocal link and mention the other with a plain `[[wikilink]]`. **Never file the same paper under two hubs.**
 
-> **S0.5's paper map is generated; never hand-write it.** Each note's `subarea:` (sub-area letter, `"C, D"` when it spans two) and `tagline:` (one-line placement, **<=40 chars**) drive it. To change a placement, edit the frontmatter and re-run:
+> **S0.5's paper map is generated; never hand-write it.** Each note's `subarea:` (the sub-area **name**, copied verbatim from the hub's S2 first column; separate two with `、`, the first being the primary) and `tagline:` (one-line placement, **<=40 chars**) drive it. **The map's grouping order is read straight from S2's row order**, so a name that does not match S2 silently sorts last — no error. To change a placement, edit the frontmatter and re-run:
 > ```bash
 > python .claude/skills/ai-wiki/scripts/build-paper-index.py 0ai_wiki/Research/papers -o 0ai_wiki/Research/paper-index.md --maps
 > ```
@@ -149,10 +149,11 @@ Merging, splitting, and upgrading **all require the user's agreement before exec
 - [ ] Reciprocal links complete: paper note → topic, and the topic S4 queue row → paper note
 - [ ] **S5 cross-paper synthesis done**: a consensus (with n and how the two sources differ) / a contradiction (with the cheapest settling experiment) / an Nth instance / a new comparison-table row — **or an explicit "this paper produced no new cross-paper thread"**. Nothing invented to look like synthesis
 - [ ] **Landed in the right part**: structure into S5.1, still-open into S5.2 (that sub-area under 6), answered ones **moved** to S5.3 rather than left in place
-- [ ] **The note's frontmatter carries `subarea:` and `tagline:`**, and `--maps` was re-run to regenerate S0.5
+- [ ] **The note's frontmatter carries `subarea:` (a name, never a letter) and `tagline:`**, and `--maps` was re-run to regenerate S0.5; no row landed at the end of the grouping (landing last = the name does not match S2)
+- [ ] **No label anywhere is just an index** ("branch A", "shape B", "sub-area C") — sub-areas, taxonomies and threads all get self-explanatory names
 - [ ] **S0's note count and sub-area distribution, and the S2 status column, match the actual file count**
 - [ ] **`active.md` gained one line of <= 150 chars and the file is still <= 6 KB** (`wc -c .claude/rules/active.md`)
-- [ ] **New prose written into the hub passes the same three wording tests** — S5 is where metaphor creeps back in first
+- [ ] **New prose written into the hub passes the same three wording tests** — S5 is where metaphor creeps back in first; **`.claude/rules/active.md` and `CLAUDE.md` are in scope too** (2026-09-06: an earlier sweep covered only the vault notes and the skills, and missed these two)
 - [ ] The paper is filed under exactly one hub
 - [ ] The note sits in `Research/papers/<topic-slug>/` and its embeds use `../../../_attachments/` (not `../../`), with one image spot-checked
 - [ ] A new hub's S3 reads "no systematic search run yet" (unless the user explicitly asked for a search)

@@ -75,13 +75,41 @@ def cell(value: str, dash: str = "—") -> str:
     return value.replace("|", "\\|") if value else dash
 
 
-def subarea_key(raw: str) -> tuple[str, str]:
-    """Sort key for a subarea cell. Primary letter first; '—'/blank sorts last."""
-    primary = (raw or "").split(",")[0].strip() or "~"
-    return ("~" if primary == "—" else primary, raw or "")
+SUBAREA_SEP = "、"
 
 
-def render_map(rows: list[dict]) -> list[str]:
+def hub_subarea_order(hub_text: str) -> list[str]:
+    """Sub-area names in the order the hub's §2 table declares them.
+
+    Sub-areas are named, not lettered (a reader must understand a label from the
+    label alone), so there is no alphabet to sort on. The hub's own §2 table is
+    the source of truth for the order; the first cell of each row is the name.
+    """
+    order: list[str] = []
+    in_section = False
+    for line in hub_text.splitlines():
+        if line.startswith("## "):
+            in_section = line.startswith("## 2.")
+            continue
+        if not in_section or not line.startswith("|"):
+            continue
+        first = line.split("|")[1].strip().strip("*").strip()
+        if not first or set(first) <= set("- :") or first in ("子方向", "#"):
+            continue
+        order.append(first)
+    return order
+
+
+def subarea_key(raw: str, order: list[str] | None = None):
+    """Sort key for a subarea cell. Primary sub-area first; '—'/blank sorts last."""
+    primary = (raw or "").split(SUBAREA_SEP)[0].split(",")[0].strip()
+    if not primary or primary == "—":
+        return (len(order or []) + 1, "~", raw or "")
+    rank = (order or []).index(primary) if primary in (order or []) else len(order or [])
+    return (rank, primary, raw or "")
+
+
+def render_map(rows: list[dict], order: list[str] | None = None) -> list[str]:
     """One scannable row per paper, grouped by sub-area. This is the hub's map."""
     L = [
         MAP_START,
@@ -92,7 +120,7 @@ def render_map(rows: list[dict]) -> list[str]:
         "| 子方向 | 论文 | 一句话定位 | 年份 | 状态 |",
         "|---|---|---|---|---|",
     ]
-    for r in sorted(rows, key=lambda r: (subarea_key(r.get("subarea", "")), r.get("year", ""), r["slug"])):
+    for r in sorted(rows, key=lambda r: (subarea_key(r.get("subarea", ""), order), r.get("year", ""), r["slug"])):
         L.append(
             f"| {cell(r.get('subarea',''))} | [[{r['slug']}]] | {cell(r.get('tagline',''))} "
             f"| {cell(r.get('year',''))} | {cell(r.get('status',''))} |"
@@ -106,7 +134,7 @@ def write_map_into_hub(hub: pathlib.Path, rows: list[dict]) -> str:
     if not hub.is_file():
         return "hub not found"
     text = hub.read_text(encoding="utf-8")
-    block = "\n".join(render_map(rows))
+    block = "\n".join(render_map(rows, hub_subarea_order(text)))
     if MAP_START in text and MAP_END in text:
         head, rest = text.split(MAP_START, 1)
         _, tail = rest.split(MAP_END, 1)
