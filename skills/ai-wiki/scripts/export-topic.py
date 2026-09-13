@@ -184,7 +184,22 @@ def export(ai: pathlib.Path, topic: str, out: pathlib.Path, all_figures: bool = 
     return 0
 
 
+def use_utf8() -> None:
+    """Force UTF-8 on stdout/stderr before argparse prints anything.
+
+    Topic slugs and note titles are not ASCII, and `--help` renders this
+    docstring; on a Windows cp1252 console either raises UnicodeEncodeError.
+    Must be the first thing main() does.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def main() -> int:
+    use_utf8()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("ai_wiki_dir", type=pathlib.Path)
     ap.add_argument("topic", nargs="?", help="topic slug to export")

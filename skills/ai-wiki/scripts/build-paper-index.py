@@ -143,7 +143,22 @@ def write_map_into_hub(hub: pathlib.Path, rows: list[dict]) -> str:
     return "no PAPER-MAP markers — add them to the hub first"
 
 
+def use_utf8() -> None:
+    """Force UTF-8 on stdout/stderr before argparse prints anything.
+
+    `--help` renders this docstring, and the reported slugs and sub-area names
+    are not ASCII; on a Windows cp1252 console either raises UnicodeEncodeError.
+    Must be the first thing main() does, or `--help` dies before it prints.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def main() -> int:
+    use_utf8()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("papers_dir", type=pathlib.Path, help="the Research/papers directory")
     ap.add_argument("-o", "--out", type=pathlib.Path, default=None, help="output path (default: ../paper-index.md)")
