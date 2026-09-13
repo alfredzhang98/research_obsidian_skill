@@ -41,9 +41,24 @@ The script writes:
 - `figN.png` for each detected figure caption.
 - `tableN.png` for each detected table caption.
 - `page_N_full.png` for requested full pages.
-- A JSON manifest on stdout with `pdf`, `out_dir`, `figures`, `tables`, and `full_pages`. Each asset entry includes the file name, source page, caption when applicable, and pixel dimensions.
+- A JSON manifest on stdout with `pdf`, `out_dir`, `figures`, `tables`, `full_pages`, and `warnings`. Each asset entry includes the file name, source page, caption when applicable, pixel dimensions, and the crop `rect` in PDF coordinates.
 
 Capture or inspect the manifest. Confirm that an asset exists and its crop is plausible before embedding it in a note.
+
+## Warnings — read these first
+
+`warnings` is the one part of the output the script can vouch for. It is empty in the normal case; anything in it names a crop that is wrong, and both checks are exact rather than heuristic:
+
+- **`figN.png also contains figM`** — the crop reached past its own figure and took a neighbour's caption with it. Caption detection is reliable; inferring how far a figure extends above its caption is not, and this is what that failure looks like from the inside. An asset entry also carries `"swallowed": [...]`.
+- **`the body refers to figN ... but no caption was detected`** — the caption block did not parse, so no crop was produced at all. Without this the manifest simply has fewer entries than the paper has figures and nothing says so.
+
+Warnings also go to stderr, because a warning buried in a long manifest is a warning nobody reads.
+
+**Size is not a usable substitute for either check.** Measured across three papers, crops that had genuinely swallowed a neighbour were only 1.65–1.68× the median crop height — inside the normal spread — and a table truncated to its first rows measured 0.96× the median, i.e. invisible.
+
+**When a warning fires, do not re-run the detector.** Render the page with `--pages N` and crop by coordinates; the inference that produced the bad rect will produce it again.
+
+**Silence is not a clean bill of health.** Truncation (a crop cut short, losing the last rows of a table) and overrun into body text produce no warning, because neither puts another caption inside the rect. Still open every crop you intend to embed.
 
 ## Detection model
 

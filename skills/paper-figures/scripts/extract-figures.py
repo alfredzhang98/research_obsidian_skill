@@ -89,6 +89,80 @@ def find_captions(page):
     return caps
 
 
+# Mentions of an asset anywhere in the body: "Figure 3", "Fig. 10a", "Table 1".
+ASSET_MENTION_RE = re.compile(r"\b(fig(?:ure)?|table)s?\.?\s*(\d{1,2})\b", re.IGNORECASE)
+
+
+def captions_inside(rect, captions, own):
+    """Other captions that fall inside this crop — i.e. the crop swallowed them.
+
+    This is the one crop failure that can be detected exactly rather than
+    guessed at. Caption detection is reliable; what is unreliable is inferring
+    how far the figure ABOVE a caption extends. When that inference overshoots,
+    the crop reaches up past a neighbouring block and takes its caption with it,
+    which is visible here as another caption sitting inside the rect.
+
+    Size heuristics cannot replace this: measured over three papers, the crops
+    that had actually swallowed a neighbour were only 1.65-1.68x the median
+    crop height, i.e. inside the normal spread.
+    """
+    rx0, ry0, rx1, ry1 = rect  # PDF coordinates, same tuple render_and_crop takes
+    swallowed = []
+    for other in captions:
+        if other is own:
+            continue
+        # A caption can match twice on one page (a wrapped caption block, or a
+        # cross-reference line that parses like one). Those produce the "-p<page>"
+        # duplicate files, and comparing them against each other would report
+        # "fig3 contains fig3", which is noise rather than a finding.
+        if other["kind"] == own["kind"] and other["number"] == own["number"]:
+            continue
+        ox0, oy0, ox1, oy1 = other["bbox"]
+        midpoint = (oy0 + oy1) / 2.0
+        if not (ry0 <= midpoint <= ry1):
+            continue
+        overlap = min(rx1, ox1) - max(rx0, ox0)
+        narrower = min(rx1 - rx0, ox1 - ox0)
+        if narrower > 0 and overlap > 0.3 * narrower:
+            swallowed.append(f"{other['kind']}{other['number']}")
+    return swallowed
+
+
+def mentions_in(text):
+    """Asset numbers referred to in a page's text, as {(kind, number)}."""
+    out = set()
+    for kind, number in ASSET_MENTION_RE.findall(text or ""):
+        out.add(("table" if kind.lower().startswith("table") else "fig", int(number)))
+    return out
+
+
+def missing_assets(mentioned, found):
+    """Assets the body refers to but for which no caption was ever detected.
+
+    The complement of the check above: there, a crop contains too much; here,
+    a crop was never produced at all because the caption block did not parse.
+    Silent either way — the JSON simply has fewer entries than the paper has
+    figures, and nothing says so.
+
+    Takes the already-collected mention set rather than the document, because
+    the document is closed by the time results are assembled — and gathering
+    mentions during the page loop avoids a second full text extraction anyway.
+
+    Only numbers at or below the highest one actually found are reported, so a
+    citation of some other paper's "Figure 12" cannot invent a missing asset.
+    """
+    gaps = []
+    for kind in ("fig", "table"):
+        got = sorted(n for k, n in found if k == kind)
+        if not got:
+            continue
+        ceiling = max(got)
+        for k, n in sorted(mentioned):
+            if k == kind and n <= ceiling and n not in got:
+                gaps.append(f"{kind}{n}")
+    return gaps
+
+
 def _image_bboxes_above(page, caption_bbox, col_x0, col_x1):
     """Return image bboxes above the caption that overlap the caption column."""
     _, cy0, _, _ = caption_bbox
@@ -435,13 +509,21 @@ def main():
         "figures": [],
         "tables": [],
         "full_pages": [],
+        # Crop problems the script can establish for itself. Empty is the normal
+        # case; anything here means a crop needs looking at before it is used.
+        "warnings": [],
     }
 
     seen = {"fig": set(), "table": set()}
+    mentioned = set()  # every "Figure N" / "Table N" the body refers to
 
     for page_num in range(1, document.page_count + 1):
         page = document[page_num - 1]
         captions = find_captions(page)
+        try:
+            mentioned |= mentions_in(page.get_text())
+        except Exception:
+            pass
         for caption in captions:
             if args.figures_only and caption["kind"] != "fig":
                 continue
@@ -469,7 +551,15 @@ def main():
                 "number": caption["number"],
                 "caption": caption["text"],
                 "size": size,
+                "rect": [round(float(v), 1) for v in rect],
             }
+            swallowed = captions_inside(rect, captions, caption)
+            if swallowed:
+                entry["swallowed"] = swallowed
+                results["warnings"].append(
+                    f"{filename} (page {page_num}) also contains "
+                    f"{', '.join(swallowed)} - re-crop it by hand"
+                )
             destination = (
                 results["figures"]
                 if caption["kind"] == "fig"
@@ -520,7 +610,24 @@ def main():
                 if fallback_document is not None:
                     fallback_document.close()
 
+    gaps = missing_assets(
+        mentioned,
+        {(kind, entry["number"])
+         for kind, key in (("fig", "figures"), ("table", "tables"))
+         for entry in results[key]},
+    )
+    if gaps:
+        results["warnings"].append(
+            f"the body refers to {', '.join(gaps)} but no caption was detected "
+            f"for them - render those pages with --pages N and crop by hand"
+        )
+
     print(json.dumps(results, indent=2))
+
+    # Also to stderr: the JSON is often piped or truncated, and a warning that
+    # only exists inside a 2000-line manifest is a warning nobody reads.
+    for warning in results["warnings"]:
+        print(f"WARNING: {warning}", file=sys.stderr)
 
 
 if __name__ == "__main__":
