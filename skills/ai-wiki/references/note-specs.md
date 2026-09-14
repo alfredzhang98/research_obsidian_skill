@@ -33,6 +33,10 @@ Colloquialisms fail the same way: "figure out" -> "determine", "good enough" -> 
 
 **Keep genuine domain terms even when they sound figurative**: bleeding, blood vessel, drug design, convolution, dashed line, (endoscopic) haptic feel -- these are standard words in their own fields; do not over-correct them.
 
+**Exceptions**: `impedance spectrum`, `frequency spectrum`, `ceiling effect`, `blood-brain barrier`, `decision boundary`. These compounds contain a banned word but are standard vocabulary, so they are not violations. Add a compound here when it is genuinely standard in its field -- not to excuse a sentence you could simply rewrite.
+
+> **This line is parsed by `scripts/check-vault.py`** -- add exceptions here, not in the script. Likewise, a new banned term goes into the table below and the script picks it up automatically. One source of truth, or the two drift and the checker quietly stops checking half the list.
+
 Specifically:
 
 | Do not write | Write instead |
