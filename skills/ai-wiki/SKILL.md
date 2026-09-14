@@ -39,7 +39,23 @@ Routine filing (one obvious folder, no figures) needs none of them — the proce
 
 ## Procedure
 
-0. **Duplicate check — before downloading or reading anything.** When the input is a paper (arXiv link, DOI, PDF), first establish whether it has already been read. **This step comes first** because everything after it is expensive: fetching the PDF, reading the full text, extracting figures. On a duplicate, all of that is wasted work.
+0. **Normalise the inputs, then check for duplicates — before downloading or reading anything.** Everything after this step is expensive: fetching the PDF, reading the full text, extracting figures. On a duplicate, all of that is wasted work.
+
+   **One command may carry several papers, and may mix their forms.** arXiv links or IDs, DOIs, and **local PDF paths** are all accepted, separated by spaces or newlines. Both commands take them; **there is no separate batch command** — a batch is not a different kind of filing, it is this procedure run N times plus one shared synthesis pass at the end (`/ai-wiki-full` step 6.6).
+
+   ### 0.1 Turn every input into a stable identifier
+
+   | Input form | How to get the identifier |
+   |---|---|
+   | arXiv link or ID | Strip the version suffix and any query string (`?utm_source=...`) |
+   | DOI | As given |
+   | **Local PDF path** | **Do not trust the filename** — it may be `paper(3).pdf`, or renamed by whoever sent it. Read the **first page of text** and take the arXiv ID, DOI, or title from it; arXiv PDFs carry `arXiv:XXXX.XXXXX vN` stamped down the left margin. Use the interpreter the `paper-figures` skill was installed with (it already has pymupdf; the path is rendered by the installer into `~/.claude/skills/paper-figures/SKILL.md` — **never hard-code an absolute path into a note or a skill**) |
+
+   > **Always copy a local PDF into the scratchpad before touching it. Never edit in place, never move, never delete the user's file.** The copy on their desktop or in their downloads folder is theirs, and must still be there, unchanged, when the procedure finishes. The PDF itself **does not enter the vault** — the vault holds notes and the figures extracted under `_attachments/paper-figures/`.
+
+   ### 0.2 Check every input for duplicates at once, before acting on any of them
+
+   Given N inputs, resolve all N first, report them as one table, **and only then fetch the first PDF**. Checking and reading one paper at a time means the third paper's duplicate surfaces after two papers' worth of cost has already been spent.
 
    **Search the index at `Research/paper-index.md` first.** It is generated from every note's frontmatter and holds each slug, full title, first author, year, arXiv ID, DOI, topic, and status in one file — grepping one file scales, walking and opening a tree does not.
 
@@ -57,6 +73,8 @@ Routine filing (one obvious folder, no figures) needs none of them — the proce
    ```bash
    python .claude/skills/ai-wiki/scripts/build-paper-index.py <AI_WIKI>/Research/papers
    ```
+
+   **With several inputs, lead with a summary table** — one row per input: input → identifier → hit or miss → path and topic if it hit. **A partial hit does not stop the batch** — the misses proceed as usual, and each hit is raised separately under the rule below.
 
    **On a hit, do not start rewriting.** Report these four things and stop for the user's decision:
 
@@ -108,6 +126,16 @@ Routine filing (one obvious folder, no figures) needs none of them — the proce
    It also reports three integrity checks: **duplicate identifiers** (usually the same paper written twice), **notes with neither arXiv nor DOI** (findable only by title), and **notes not filed under any topic**. The index is generated — **never hand-edit it**.
 
 8. **Register** — if this opens a new direction or is in-flight work, add a one-line pointer to `.claude/rules/active.md` and bump its `updated:`. Do not mirror state there. `active.md` is the only rules file this workflow touches without an explicit request to change configuration.
+
+9. **Run the checks — the last step before delivering:**
+
+   ```bash
+   python .claude/skills/ai-wiki/scripts/check-vault.py <AI_WIKI>
+   ```
+
+   It runs every **mechanical** item from the self-check below in one pass: whether image embeds resolve, residual `{{placeholder}}`, banned wording, stray tabs (the failure mode where a heredoc eats LaTeX escapes), `active.md` size, `subarea` against the hub's §2 rows, reciprocal links, and whether a paper map's count has gone stale. **Do not deliver while the hard count is non-zero**; the soft findings (wording, suspected letter labels) need a judgement call.
+
+   It is a script rather than a checklist because these are all deterministic greps, and re-typing them from memory does not hold: across one batch of six notes the wording check caught something in **all six**. A check that runs only when remembered does not run.
 
 ## Exporting a bundle
 

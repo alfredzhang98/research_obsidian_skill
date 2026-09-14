@@ -46,7 +46,7 @@ Full criteria in `references/note-specs.md` under "What qualifies as a topic". I
 - S2 gives 2-4 coarse sub-areas, each with a `research/<area>` or `method/<x>` tag. **Name sub-areas with a short self-explanatory phrase; never use A/B/C or 1/2/3 as the name** — these names get quoted into dozens of notes, into `active.md`, and into the generated map, and in those places the reader does not have S2 in front of them. Rationale and the incident behind it: wording test 3 in `references/note-specs.md`.
 - S3 says "no systematic search run yet". **Never write speculative query strings.**
 - S4 gives 3-5 recommended next reads **taken from this paper's own bibliography**, in clearly labelled provenance blocks (user-supplied / from bibliography / search hits — kept separate).
-- S5 is one honest line, flagged as n=1.
+- S5 is one honest line, flagged as n=1 — but **when N papers arrive in one command, start at n=N**: the comparison table has N columns immediately, and patterns and contradictions are registered there and then. See "When several papers arrive together" below.
 
 **Do not over-build it.** No `paper-search` run, no speculative sub-area taxonomy, no invented research plan, no query strings nobody ran. The user asked for a paper to be read; the hub is scaffolding, not the deliverable. ~10 minutes, ~40 lines.
 
@@ -126,6 +126,37 @@ When a lightweight hub reaches five linked notes, **say it is mature enough for 
 S1-S4 are expanded only when the user **explicitly triggers** the topic search ("run the search for `<topic>`", "expand this direction", "complete this topic"). Absent that, S3 stays "no systematic search run yet" and S4 grows only from bibliographies.
 
 **Expanding is not searching.** "Tidy up this topic" is not a search request: synthesise only from linked notes, user-supplied papers, and already-read bibliographies; open no search-hits block; state the evidence boundary out loud.
+
+---
+
+## When several papers arrive together
+
+N papers at once is not "run the procedure N times". These four rules replace that naive reading.
+
+### The admission test runs once — and N papers arriving together is itself evidence
+
+The first question in 6.2 is whether you can name three further papers you would actually read that belong to the topic. When the user hands over three at once, **half of that question is already answered** — those three are in hand. So a batch clears admission more easily than a single paper, and that is correct rather than lax: the failure mode a hub guards against is a 1:1 topic-to-paper ratio, and a hub that starts at three papers is not that shape.
+
+Questions 2 and 3 still have to be answered honestly: **can it hold 5–15 papers**, and **can an existing hub genuinely not hold it** (answer that after reading their S1 sections, not before).
+
+### Choose the reading order yourself; do not follow the order the user typed
+
+The note at the end of 6.6b that order is itself a tool is rarely load-bearing for one paper. **In a batch it is:**
+
+- A **foundational paper that later work repeatedly criticises should be read after its critics** — that is the only way to check whether the criticisms address what it actually claimed or what it is remembered as claiming.
+- Two papers in the **same problem setting that do not cite each other** should be read side by side.
+
+Scan the years and the citation relations first (grep the later paper's bibliography for the earlier ones' first-author surnames), then fix the order and **state the order and the reason to the user** — it determines whether S5 can produce anything.
+
+### The S5 synthesis happens once, after all N are read
+
+**Do not append a paragraph to S5 after each paper.** That produces N paragraphs of "this one adds X" rather than a structure that can be checked line by line — precisely the prose accumulation 6.6b forbids.
+
+Instead: once all N paper notes are written, re-read those N plus whatever S5 already holds, **in one pass**, and enter the rows per 6.6. For a new hub, S5 **starts at n=N, not n=1** — three papers arriving together means the comparison table has three columns from the start, and the patterns and contradictions are registered then.
+
+### The closing scripts run once
+
+`build-paper-index.py --maps` and `check-vault.py` only need one run **at the end**, not one per paper.
 
 ---
 

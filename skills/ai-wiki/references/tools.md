@@ -15,7 +15,8 @@ Folder routing lives in `references/vault-guide.md`. This file chooses the tool 
 | Input or task | Preferred tool | Fallback |
 |---|---|---|
 | arXiv ID, DOI, or paper URL | an installed paper-study plugin | `paper-search` to locate and download/read the paper |
-| Local paper PDF | an installed PDF-reading or paper-study tool | extract locally available text; if no capable tool exists, report the missing dependency instead of inferring from the abstract |
+| Local paper PDF | **Copy it into the scratchpad first** — never process in place, never move or delete the user's file — then read the first page of text to establish which paper it is (**do not trust the filename**), and extract figures as usual. The PDF itself does not enter the vault | extract locally available text; if no capable tool exists, report the missing dependency instead of inferring from the abstract |
+| Several papers in one command | Both filing commands accept them, separated by spaces or newlines, and the forms above may be mixed. **Resolve and duplicate-check all of them before fetching any.** The extra batch rules are in `ai-wiki-full/SKILL.md` under "When several papers arrive together" | there is no separate batch command — a batch is this procedure run N times plus one shared synthesis pass |
 | Figures or tables in a paper PDF | `paper-figures` | render named full pages with its `--pages` option and crop only after visual verification |
 | Web page, article, or repository page | `claude-defuddle` | Claude Code's built-in web fetch when available and appropriate |
 | Systematic literature search | `paper-search` | no silent substitute; ask the user to install the dependency if unavailable |
@@ -35,12 +36,21 @@ Treat plugin names as capabilities, not requirements. Check whether a preferred 
 
 `/ai-wiki` is the default because once the topic count approaches the paper count, hubs organise nothing. The admission test is in `references/note-specs.md` under "What qualifies as a topic".
 
+## Three rules that cut tokens and round trips
+
+These are measured, not stylistic. Over one batch of six paper notes:
+
+1. **To change a file that is already in context, use `Edit` / `Write` — not a shell or Python script.** An out-of-band edit makes the harness treat the file as having changed behind you, so **the next tool result re-dumps the whole file into context** (100–220 lines each time). That happened eight or nine times in a single batch, which cost more than reading the papers did. To make several changes at once, **send several `Edit` calls in one message** (parallel tool calls) — still one round trip, and no re-dump. Only a mechanical substitution spanning many files is worth a script.
+2. **Run `prep-paper.py` before reading a paper** to get the section map, then read the body by exact line ranges. Bibliographies are 15–41% of the extracted text (measured across six papers); paging blindly through fixed-size chunks drags the whole reference list into context for nothing.
+3. **Read `extract-figures.py`'s `warnings` (also printed to stderr) before opening any crop.** It reports two things, **both decided exactly rather than guessed**: a crop that swallowed a neighbouring caption (it holds the crop rect and every caption bbox, so it tests containment), and a figure the body names by number that was never extracted.
+   **An empty `warnings` is not a clean bill of health** — truncation and overflow into body text trigger neither, since neither encloses another caption. So every figure you intend to embed still has to be looked at. When a warning does fire, render the page with `--pages N` and crop by coordinates; re-running the detector will not help.
+
 ## New paper note (`/ai-wiki`, default)
 
 0. **Check for a duplicate before downloading** (`SKILL.md` step 0): grep `Research/paper-index.md` — arXiv ID → DOI → first-author surname + year → title keywords for near-duplicates. On a hit, report the path, `status`, the quick card's Conclusion line, and the topic, then **stop and ask** whether the user wants to view it, extend it, or re-read it. **This runs before the paper tool** — otherwise a duplicate is fetched, read in full, and figure-extracted for nothing.
 1. Resolve `<AI_WIKI>` from vault configuration, defaulting to `0ai_wiki/`.
-2. Read the full paper with the preferred paper tool or the fallback above. Do not write a deep note from the abstract alone.
-3. Run `paper-figures` when figures or tables materially aid understanding. Save output under `<AI_WIKI>/_attachments/paper-figures/<paper-slug>/` and inspect its JSON manifest.
+2. Read the full paper with the preferred paper tool or the fallback above. **First run `prep-paper.py <extracted-text>` for the section map**, then read the body by the line ranges it prints; do not read the bibliography through. Do not write a deep note from the abstract alone.
+3. Run `paper-figures` when figures or tables materially aid understanding. Save output under `<AI_WIKI>/_attachments/paper-figures/<paper-slug>/`. **Read its `warnings` first**, then look at each figure you intend to embed — an empty `warnings` does not mean every crop is right.
 4. Copy `Templates/paper-note.md` to `Research/papers/<paper-slug>.md` (this command creates no topic, so the note goes at the `papers/` root; `/ai-wiki-full` places it in `papers/<topic-slug>/`), fill it per `references/note-specs.md`, and embed verified figures inline. **The embed prefix depends on depth**: `../../_attachments/` at the root, `../../../_attachments/` inside a topic folder.
    - **S0 "What this paper does, in plain language" and all six quick-card lines must be concrete.** If S0 cannot be written, the paper is not understood — reread before continuing.
    - **Professional wording**: no metaphorical labels; see the wording table in `note-specs.md`.
@@ -48,6 +58,7 @@ Treat plugin names as capabilities, not requirements. Check whether a preferred 
 6. If the note fits an existing topic, add the forward link to that topic's S6 list.
 7. Rebuild the lookup index: `python .claude/skills/ai-wiki/scripts/build-paper-index.py <AI_WIKI>/Research/papers`. Skipping this leaves the next duplicate check searching stale data.
 8. If this opens active work, add one concise pointer to `.claude/rules/active.md`. This is the only dynamic rules file.
+9. **Before delivering**, run `python .claude/skills/ai-wiki/scripts/check-vault.py <AI_WIKI>`. It runs every mechanical check in one pass; do not deliver while the hard count is non-zero.
 
 ## Place a note under a topic (`/ai-wiki-full`)
 
