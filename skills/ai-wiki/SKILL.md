@@ -137,6 +137,14 @@ Routine filing (one obvious folder, no figures) needs none of them — the proce
 
    It is a script rather than a checklist because these are all deterministic greps, and re-typing them from memory does not hold: across one batch of six notes the wording check caught something in **all six**. A check that runs only when remembered does not run.
 
+   **When a note or hub gained references** — a new `doi:` / `arxiv:`, or new rows in a hub's S4 reading queue — also run:
+
+   ```bash
+   python .claude/skills/ai-wiki/scripts/verify-refs.py <AI_WIKI>/Research/topics/<topic>.md
+   ```
+
+   S4 entries are copied out of another paper's bibliography, which is exactly where author-order slips, wrong years and DOI mix-ups come from. The script checks cheapest and highest-yield first: one request to see whether the DOI resolves (a 404 means the DOI is wrong; a 200 whose title does not match means it belongs to a different paper), then the arXiv id, and only then a single Crossref query for entries that carry nothing but a title. `FAIL` means an identifier points at another paper and must be fixed; `CHECK` is for a human to read. Offline it skips itself rather than blocking delivery.
+
 ## Exporting a bundle
 
 When the user wants a whole direction packaged up — to send to a collaborator, read offline, or archive:

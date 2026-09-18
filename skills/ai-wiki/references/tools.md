@@ -58,7 +58,7 @@ These are measured, not stylistic. Over one batch of six paper notes:
 6. If the note fits an existing topic, add the forward link to that topic's S6 list.
 7. Rebuild the lookup index: `python .claude/skills/ai-wiki/scripts/build-paper-index.py <AI_WIKI>/Research/papers`. Skipping this leaves the next duplicate check searching stale data.
 8. If this opens active work, add one concise pointer to `.claude/rules/active.md`. This is the only dynamic rules file.
-9. **Before delivering**, run `python .claude/skills/ai-wiki/scripts/check-vault.py <AI_WIKI>`. It runs every mechanical check in one pass; do not deliver while the hard count is non-zero.
+9. **Before delivering**, run `python .claude/skills/ai-wiki/scripts/check-vault.py <AI_WIKI>`. It runs every mechanical check in one pass; do not deliver while the hard count is non-zero. When references were added, also run `verify-refs.py` on the touched note or hub.
 
 ## Place a note under a topic (`/ai-wiki-full`)
 
