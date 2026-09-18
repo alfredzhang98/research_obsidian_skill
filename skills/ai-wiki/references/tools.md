@@ -36,18 +36,24 @@ Treat plugin names as capabilities, not requirements. Check whether a preferred 
 
 `/ai-wiki` is the default because once the topic count approaches the paper count, hubs organise nothing. The admission test is in `references/note-specs.md` under "What qualifies as a topic".
 
-## Three rules that cut tokens and round trips
+## Rules that cut tokens and round trips
 
-These are measured, not stylistic. Over one batch of six paper notes:
+These are measured, not stylistic.
+
+**The principle they all instantiate: bulk data stays inside the scripts, and only a compact conclusion comes back into context.** A whole PDF, a whole page of search results, every extracted crop — none of it belongs in the conversation, and each has a status-only path already built for it (`prep-paper.py`'s section map, `extract-figures.py`'s `warnings`, one line of `paper-index.md`, one line from `check-vault.py`).
+
+**Announce the plan in one line before the expensive part**: what the inputs resolved to, what the duplicate check said, and the reading order with its reason. A wrong plan then costs the user one sentence to correct; unannounced, it costs a full paper read to discover.
 
 1. **To change a file that is already in context, use `Edit` / `Write` — not a shell or Python script.** An out-of-band edit makes the harness treat the file as having changed behind you, so **the next tool result re-dumps the whole file into context** (100–220 lines each time). That happened eight or nine times in a single batch, which cost more than reading the papers did. To make several changes at once, **send several `Edit` calls in one message** (parallel tool calls) — still one round trip, and no re-dump. Only a mechanical substitution spanning many files is worth a script.
 2. **Run `prep-paper.py` before reading a paper** to get the section map, then read the body by exact line ranges. Bibliographies are 15–41% of the extracted text (measured across six papers); paging blindly through fixed-size chunks drags the whole reference list into context for nothing.
 3. **Read `extract-figures.py`'s `warnings` (also printed to stderr) before opening any crop.** It reports two things, **both decided exactly rather than guessed**: a crop that swallowed a neighbouring caption (it holds the crop rect and every caption bbox, so it tests containment), and a figure the body names by number that was never extracted.
    **An empty `warnings` is not a clean bill of health** — truncation and overflow into body text trigger neither, since neither encloses another caption. So every figure you intend to embed still has to be looked at. When a warning does fire, render the page with `--pages N` and crop by coordinates; re-running the detector will not help.
+4. **With several papers, do the batch-wide steps once.** One duplicate check covering all N before any fetch; one S5 synthesis pass at the end; one `build-paper-index.py --maps` and one `check-vault.py`. Running the closing scripts per paper is slower and changes nothing — the first N−1 results are overwritten by the last.
+5. **Let scripts do the closing checks instead of retyping them from memory**: `check-vault.py` for the mechanical ones, `verify-refs.py` for whether the references exist. A check that runs only when remembered does not run.
 
 ## New paper note (`/ai-wiki`, default)
 
-0. **Check for a duplicate before downloading** (`SKILL.md` step 0): grep `Research/paper-index.md` — arXiv ID → DOI → first-author surname + year → title keywords for near-duplicates. On a hit, report the path, `status`, the quick card's Conclusion line, and the topic, then **stop and ask** whether the user wants to view it, extend it, or re-read it. **This runs before the paper tool** — otherwise a duplicate is fetched, read in full, and figure-extracted for nothing.
+0. **Normalise the inputs and check for duplicates before downloading anything** — the full rules are in `SKILL.md` step 0 and are not repeated here. The one thing that matters: the paper tool runs *after* this, or a duplicate gets fetched, read in full, and figure-extracted for nothing.
 1. Resolve `<AI_WIKI>` from vault configuration, defaulting to `0ai_wiki/`.
 2. Read the full paper with the preferred paper tool or the fallback above. **First run `prep-paper.py <extracted-text>` for the section map**, then read the body by the line ranges it prints; do not read the bibliography through. Do not write a deep note from the abstract alone.
 3. Run `paper-figures` when figures or tables materially aid understanding. Save output under `<AI_WIKI>/_attachments/paper-figures/<paper-slug>/`. **Read its `warnings` first**, then look at each figure you intend to embed — an empty `warnings` does not mean every crop is right.

@@ -37,6 +37,16 @@ Reading *from* those zones and filing a summary into the AI-managed folder is ex
 
 Routine filing (one obvious folder, no figures) needs none of them — the procedure below is enough.
 
+## When NOT to run this procedure
+
+These requests need no note, and running the procedure on them is pure waste:
+
+- **Just asking what a paper says** → answer it. The user will say when they want it kept.
+- **Asking whether the vault already holds something, or what it holds** → grep `Research/paper-index.md` or read the hub's §0.5; produce no note.
+- **Fixing one phrase or one number in an existing note** → `Edit` that spot. Do not re-run the flow, re-extract figures, or rebuild the index.
+- **Packaging or exporting a direction** → `/ai-wiki-export`.
+- **Content that belongs in the user's own hand-written area** → that is not this skill's output zone; ask first.
+
 ## Procedure
 
 0. **Normalise the inputs, then check for duplicates — before downloading or reading anything.** Everything after this step is expensive: fetching the PDF, reading the full text, extracting figures. On a duplicate, all of that is wasted work.
@@ -144,6 +154,28 @@ Routine filing (one obvious folder, no figures) needs none of them — the proce
    ```
 
    S4 entries are copied out of another paper's bibliography, which is exactly where author-order slips, wrong years and DOI mix-ups come from. The script checks cheapest and highest-yield first: one request to see whether the DOI resolves (a 404 means the DOI is wrong; a 200 whose title does not match means it belongs to a different paper), then the arXiv id, and only then a single Crossref query for entries that carry nothing but a title. `FAIL` means an identifier points at another paper and must be fixed; `CHECK` is for a human to read. Offline it skips itself rather than blocking delivery.
+
+## Anti-patterns — each of these is wasted work
+
+Every row happened in a real vault; none is hypothetical:
+
+| Anti-pattern | Why it fails | Instead |
+|---|---|---|
+| Editing a file **already in context** through a shell or Python script | The harness treats the file as changed behind you and re-dumps the whole thing into the next tool result (100–220 lines, eight or nine times in one batch) | Use `Edit`; to change several places, send several `Edit` calls in one message |
+| Writing content that contains LaTeX through a Python heredoc | `\t` and friends are read as escapes, `\\t` collapses to a literal tab all the same, and the maths is silently corrupted (fixed three times before the rule was written down) | Write it with `Edit`; `check-vault.py`'s tab check is the backstop |
+| Opening every extracted crop to look at it | One image read each, and whether a crop is wrong was already decided exactly by `warnings` | Read `warnings` first, then look only at the figures you will actually embed |
+| Running the closing scripts once per paper in a batch | The first N−1 runs are overwritten by the last one | Run them once, at the end |
+| Checking one paper, reading it, then checking the next | The third paper's duplicate surfaces only after two papers' fetch + full read + figure extraction has been spent | Resolve and check all N before fetching any |
+| Writing a deep note from the abstract | S2's gap and S8's judgement both need method and experiment detail, which an abstract does not carry | Declare the lower material level (see `note-specs.md`) instead of writing past what you have |
+| Writing a hub as an appendix to the reader's own project | The review inherits a bias, and whole routes get excluded because of one application's constraints | Review the direction on its own terms (`note-specs.md`, "a hub is a neutral review") |
+| Copying entries straight out of a bibliography into S4 | That is exactly where wrong years, author-order slips and DOI mix-ups come from | Run `verify-refs.py` |
+
+## Script red lines
+
+- **Do not substitute inline Python for the bundled scripts** (`prep-paper.py`, `build-paper-index.py`, `check-vault.py`, `verify-refs.py`). What they decide with — section line numbers, caption bounding boxes, the banned-term list, rate limits and caches — was accumulated; a throwaway script only produces something that looks like the same answer.
+- **Do not patch those scripts during a normal filing run.** Say explicitly that you are changing the skill, then re-run the change against papers already read.
+- **Do not invent what extraction could not give you.** A missing page number, figure number or reference is written as "not available from the supplied material", never filled in with a plausible value — a plausible number gets used as evidence by the next synthesis pass.
+- **When a script fails, say so and fall back to checking its documented items by hand.** Do not write a replacement script to get past it.
 
 ## Exporting a bundle
 

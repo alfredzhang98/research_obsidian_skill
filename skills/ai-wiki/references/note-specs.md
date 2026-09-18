@@ -127,6 +127,23 @@ tagline: "one-line placement, <=40 chars"   # the row this note gets in the hub 
 
 **`subarea:` and `tagline:` drive the hub's S0.5 paper map** (script-generated; see `ai-wiki-full/SKILL.md` step 6.5). A tagline says *where this paper sits on the line*, not a reworded title — e.g. "swap the family: Beta, whose support matches the action interval, so the boundary bias is identically zero", not "uses a Beta distribution as the policy". Change a placement here and re-run the script; **never hand-edit the table in the hub**.
 
+### Material level — settle it before writing, it decides which sections may exist
+
+What you actually obtained decides how far the note may assert. **Fix the level first, and say so out loud whenever the full text was not available** — do not write three different kinds of material in the same voice.
+
+| Level | What is in hand | May write | **May not write** |
+|---|---|---|---|
+| **Full text** | the PDF with figures and tables | every section | — |
+| **Body only** | text obtained, layout or figures unreliable | everything except figure references | no figure numbers, no page numbers, no "Fig. 3 shows…"; S10 records that extraction failed |
+| **Abstract / metadata only** | an abstract, or someone else's account of the paper | frontmatter, S0, the problem statement in S1, `status: skim` | **not S2's gap, not S4's mathematics, not S6's numbers, not S8's judgement** — all four need method and experiment detail that an abstract does not carry |
+
+Two hard rules:
+
+1. **Downgrade visibly, never silently.** State in the note which section is thin and because of which missing material. "The authors do not mention it" and "I could not obtain it" are entirely different claims and must never be blurred.
+2. **Do not invent what you could not get.** Page numbers, figure numbers, sample sizes, hyperparameters — if they are missing, write that they are not available from the supplied material. A plausible-looking number is far more dangerous than a gap: the next synthesis pass will use it as evidence.
+
+`status:` follows the level: full text and read through → `read`; abstract only → `skim`. **A `skim` note is to be upgraded later, not duplicated by a second file** — it counts as a hit during the duplicate check just the same.
+
 ### Sections (in order)
 
 **0. Quick card** — a `> [!abstract]` block directly under the H1, written **last** (it compresses the finished note). Six lines, each a concrete statement:
