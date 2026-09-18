@@ -234,9 +234,21 @@ updated: YYYY-MM-DD
 ---
 ```
 
+### A hub is a neutral review (mandatory)
+
+**A hub reviews the direction on its own terms; it is not an appendix to the user's own project.** Do not write a "why I care" paragraph, a "why this one matters to me" bullet, or a "direct consequence for my work" aside. S2's "why it matters", S5's regularities and contradictions, S5.2's open questions and S5.3's remaining gaps all state what something means **for the research question itself**. Where a concrete setting is needed, write the **general condition** ("tasks that cannot pause", "tasks with a real discontinuity", "when the decision deadline is shorter than the planning latency") rather than the user's application.
+
+Choosing *which* topics to build may follow the directions in the profile; the review itself stays neutral. The failure this prevents is not stylistic: a hub written toward one application starts excluding whole routes because of that application's constraints, and the exclusion then looks like a finding.
+
+**Project terms**: *(none configured)*
+
+A vault whose notes keep drifting toward one application lists its own application nouns on the line above, as backticked words; they are then reported inside topic hubs as a soft finding. Name only terms that would be out of place in a neutral review — a term that is a legitimate research area in its own right will fire on honest prose and teach you to ignore the check. The self-reference phrasing described above is checked unconditionally and needs no configuration.
+
+> **This section is parsed by `scripts/check-vault.py`** (`hub-neutral`), so add terms to that line rather than to the script.
+
 ### Sections (in order)
 
-0. **Quick card** — `> [!abstract]` under the H1: central question / the line I am betting on (and why) / progress. Refresh on every update — it is the one line the user reads to decide whether to resume this direction.
+0. **Quick card** — `> [!abstract]` under the H1: central question / the regularity with the strongest evidence so far (and why) / progress. Refresh on every update — it is the one line the user reads to decide whether to resume this direction.
 0.5. **Paper map** — **script-generated; never hand-written**. One line per paper: sub-area / `[[slug]]` / one-line placement / year / status, grouped by sub-area. Lives between `<!-- PAPER-MAP:START … -->` and `<!-- PAPER-MAP:END -->`, rewritten by `build-paper-index.py --maps`. **This is the single entry point for "what is in this topic"** — at 30-40 notes it is the only part still scannable.
 1. **Scope and central question** — one paragraph: the question this direction answers and its explicit boundaries (what is in, what is deliberately out). Sharp scope, clean clusters.
 2. **Sub-questions / sub-areas** — 3-6 of them. Each gets a `research/<area>` or `method/<x>` tag; these become the tag sub-clusters in the graph. **This is where fine distinctions go** — do not split them into separate topic files.

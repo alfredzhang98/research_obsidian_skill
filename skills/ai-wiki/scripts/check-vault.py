@@ -364,8 +364,59 @@ def check_letter_labels(ai_wiki: pathlib.Path, vault: pathlib.Path) -> tuple[lis
     return ([], soft)
 
 
+# Hubs are neutral literature reviews (note-specs.md, "a hub is a neutral
+# review" / 「hub 是中立的文献综述」). Every hub in one vault turned out to carry
+# a "why I care" paragraph bending the synthesis toward the user's own project,
+# to the point of excluding whole routes because of that project's constraints.
+#
+# HARD: phrasing whose only job is to relate the review back to "me". Fixed
+# here rather than parsed, because it is the rule itself, not a vault's data.
+# SOFT: the vault's own application nouns, read from note-specs.md — legitimate
+# as quoted subject matter now and then, but in a hub almost always the same
+# drift again. Vault-specific, so it lives with the rule, not in this file.
+HUB_SELF_REFERENCE = ("为什么我关心", "对我特别重要", "对我的直接后果", "对我的含义",
+                      "对我的意义", "对我是", "对我而言", "我这条线", "我这边",
+                      "我自己的落点", "why i care", "matters to me",
+                      "for my own project", "for my work")
+HUB_RULE_SECTION = re.compile(
+    r"^### (?:hub 是中立的文献综述|A hub is a neutral review).*?(?=^### )",
+    re.MULTILINE | re.DOTALL)
+PROJECT_TERM_LINE = re.compile(r"\*\*(?:用户课题词|Project terms)\*\*[：:](.+?)(?:\n\n|\Z)",
+                               re.DOTALL)
+
+
+def load_project_terms(specs: pathlib.Path) -> list[str]:
+    if not specs.exists():
+        return []
+    m = HUB_RULE_SECTION.search(specs.read_text(encoding="utf-8"))
+    if not m:
+        return []
+    line = PROJECT_TERM_LINE.search(m.group(0))
+    return [t.strip() for t in re.findall(r"`([^`]+)`", line.group(1))] if line else []
+
+
+def check_hub_neutral(ai_wiki: pathlib.Path, vault: pathlib.Path) -> tuple[list, list]:
+    """Topic hubs must not tie the review to the user's own project."""
+    hard, soft = [], []
+    terms = load_project_terms(vault / NOTE_SPECS)
+    topics = ai_wiki / "Research" / "topics"
+    for hub in sorted(topics.glob("*.md")) if topics.exists() else []:
+        body = HTML_COMMENT.sub("", hub.read_text(encoding="utf-8"))
+        rel = hub.relative_to(vault)
+        for n, line in enumerate(body.splitlines(), 1):
+            low = line.lower()
+            self_ref = [t for t in HUB_SELF_REFERENCE if t in line or t in low]
+            if self_ref:
+                hard.append(f"{rel}:{n}: relates the review to the user's project — {' '.join(self_ref)}")
+            project = [t for t in terms if t in line]
+            if project:
+                soft.append(f"{rel}:{n}: application term in a hub — {' '.join(project)}")
+    return (hard, soft)
+
+
 CHECKS = {
     "wording": ("banned wording (wording requirements)", check_wording, True),
+    "hub-neutral": ("hubs stay neutral reviews", check_hub_neutral, False),
     "placeholders": ("residual {{placeholder}}", check_placeholders, False),
     "embeds": ("image embeds resolve", check_embeds, False),
     "tabs": ("stray TAB / mangled LaTeX", check_tabs, False),
